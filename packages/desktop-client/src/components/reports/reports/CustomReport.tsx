@@ -299,11 +299,12 @@ function CustomReportInner({
   const [graphType, setGraphType] = useState(loadReport.graphType);
 
   const [dateRange, setDateRange] = useState(loadReport.dateRange);
+  const [rollEvery, setRollEvery] = useState(loadReport.rollEvery ?? 'year');
   const dateRangeLine =
     interval === 'Daily'
       ? 0
       : ReportOptions.dateRange.filter(f => f[interval as keyof dateRangeProps])
-          .length - 3;
+          .length - 4;
 
   const [intervals, setIntervals] = useState(
     monthUtils.rangeInclusive(startDate, endDate),
@@ -427,6 +428,7 @@ function CustomReportInner({
           latestTransactionDate,
           includeCurrentInterval,
           firstDayOfWeekIdx,
+          { start: startDate, end: endDate, rollEvery },
         );
         setStartDate(dateStart);
         setEndDate(dateEnd);
@@ -626,6 +628,7 @@ function CustomReportInner({
     endDate,
     isDateStatic,
     dateRange,
+    rollEvery,
     mode,
     groupBy,
     tagScope,
@@ -775,6 +778,7 @@ function CustomReportInner({
     setEndDate(input.endDate);
     setIsDateStatic(input.isDateStatic);
     setDateRange(input.dateRange);
+    setRollEvery(input.rollEvery ?? 'year');
     setMode(input.mode);
     setGroupBy(input.groupBy);
     setTagScope(normalizeTagScope(input.tagScope));
@@ -921,6 +925,7 @@ function CustomReportInner({
             dateRangeLine={dateRangeLine}
             allIntervals={allIntervals}
             setDateRange={setDateRange}
+            setRollEvery={setRollEvery}
             setGraphType={setGraphType}
             setGroupBy={setGroupBy}
             setTagScope={setTagScope}

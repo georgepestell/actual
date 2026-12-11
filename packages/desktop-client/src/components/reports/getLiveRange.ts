@@ -1,6 +1,7 @@
 import * as monthUtils from '@actual-app/core/shared/months';
-import type { TimeFrame } from '@actual-app/core/types/models';
+import type { RollEvery, TimeFrame } from '@actual-app/core/types/models';
 import type { SyncedPrefs } from '@actual-app/core/types/prefs';
+import { addYears } from 'date-fns';
 
 import { ReportOptions } from './ReportOptions';
 import { getSpecificRange, validateRange } from './reportRanges';
@@ -11,11 +12,25 @@ export function getLiveRange(
   latestTransaction: string,
   includeCurrentInterval: boolean,
   firstDayOfWeekIdx?: SyncedPrefs['firstDayOfWeekIdx'],
+  // The saved dates the rolling window is anchored to
+  rollingWindow?: { start: string; end: string; rollEvery: RollEvery },
 ): [string, string, TimeFrame['mode']] {
   let dateStart = earliestTransaction;
   let dateEnd = latestTransaction;
   const rangeName = ReportOptions.dateRangeMap.get(cond);
   switch (rangeName) {
+    case 'rollingWindow': {
+      // Not clamped to the earliest transaction: the saved dates are the
+      // anchor for the window, so clamping would shift it permanently.
+      if (rollingWindow) {
+        const { start, end, rollEvery } = rollingWindow;
+        [dateStart, dateEnd] =
+          rollEvery === 'month'
+            ? rollMonthlyWindow(start, end)
+            : rollDateWindow(start, end);
+      }
+      break;
+    }
     case 'yearToDate': {
       [dateStart, dateEnd] = validateRange(
         earliestTransaction,
@@ -108,4 +123,44 @@ export function getLiveRange(
   }
 
   return [dateStart, dateEnd, 'sliding-window'];
+}
+
+// Moves the window by whole years so that it is the most recent occurrence
+// that has already started, e.g. a 6 Apr - 5 Apr window viewed on 1 Jan 2017
+// becomes 2016-04-06 - 2017-04-05.
+export function rollDateWindow(start: string, end: string): [string, string] {
+  const today = monthUtils.currentDay();
+  const shift = (date: string, years: number) =>
+    monthUtils.dayFromDate(addYears(monthUtils.parseDate(date), years));
+
+  let years = Number(today.slice(0, 4)) - Number(start.slice(0, 4));
+  if (shift(start, years) > today) {
+    years -= 1;
+  }
+
+  return [shift(start, years), shift(end, years)];
+}
+
+// Uses only the day of month of each date. The window starts in the most
+// recent month where it has already started, and ends in the following month
+// when the end day comes before the start day, e.g. 25th - 24th viewed on
+// 1 Jan 2017 becomes 2016-12-25 - 2017-01-24. Days are capped at 28 so that
+// the window exists in every month.
+export function rollMonthlyWindow(
+  start: string,
+  end: string,
+): [string, string] {
+  const capDay = (date: string) =>
+    String(Math.min(Number(date.slice(8)), 28)).padStart(2, '0');
+  const startDay = capDay(start);
+  const endDay = capDay(end);
+
+  let startMonth = monthUtils.currentMonth();
+  if (`${startMonth}-${startDay}` > monthUtils.currentDay()) {
+    startMonth = monthUtils.subMonths(startMonth, 1);
+  }
+  const endMonth =
+    endDay >= startDay ? startMonth : monthUtils.addMonths(startMonth, 1);
+
+  return [`${startMonth}-${startDay}`, `${endMonth}-${endDay}`];
 }

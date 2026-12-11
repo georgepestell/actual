@@ -19,6 +19,7 @@ import type {
   CategoryGroupEntity,
   CustomReportEntity,
   CustomReportTagScope,
+  RollEvery,
   sortByOpType,
   TagEntity,
   TimeFrame,
@@ -31,6 +32,7 @@ import { useDateFormat } from '#hooks/useDateFormat';
 import { useLocale } from '#hooks/useLocale';
 
 import { CategorySelector } from './CategorySelector';
+import { DayMonthSelect } from './DayMonthSelect';
 import { defaultsList, disabledList } from './disabledList';
 import { getLiveRange } from './getLiveRange';
 import { getIntervalFormat, ReportOptions } from './ReportOptions';
@@ -47,6 +49,7 @@ type ReportSidebarProps = {
   dateRangeLine: number;
   allIntervals: { name: string; pretty: string }[];
   setDateRange: (value: CustomReportEntity['dateRange']) => void;
+  setRollEvery: (value: RollEvery) => void;
   setGraphType: (value: CustomReportEntity['graphType']) => void;
   setGroupBy: (value: CustomReportEntity['groupBy']) => void;
   setTagScope: (value: CustomReportTagScope) => void;
@@ -92,6 +95,7 @@ export function ReportSidebar({
   dateRangeLine,
   allIntervals,
   setDateRange,
+  setRollEvery,
   setGraphType,
   setGroupBy,
   setTagScope,
@@ -122,6 +126,59 @@ export function ReportSidebar({
   const locale = useLocale();
   const dateFormat = useDateFormat() || 'MM/dd/yyyy';
 
+  const isRollingWindow = customReportItems.dateRange === 'Rolling window';
+  const { rollEvery } = customReportItems;
+
+  const applyRollingWindow = (every: RollEvery, start: string, end: string) => {
+    onChangeDates(
+      ...getLiveRange(
+        'Rolling window',
+        earliestTransaction,
+        latestTransaction,
+        customReportItems.includeCurrentInterval,
+        firstDayOfWeekIdx,
+        { start, end, rollEvery: every },
+      ),
+    );
+  };
+
+  // Takes 'MM-dd' values when rolling every year and 'dd' values when rolling
+  // every month. An end before the start wraps into the next year or month.
+  const onChangeRollingWindow = (startPart: string, endPart: string) => {
+    if (rollEvery === 'month') {
+      const month = monthUtils.currentMonth();
+      const endMonth =
+        endPart >= startPart ? month : monthUtils.addMonths(month, 1);
+      applyRollingWindow(
+        'month',
+        `${month}-${startPart}`,
+        `${endMonth}-${endPart}`,
+      );
+    } else {
+      const year = Number(monthUtils.currentDay().slice(0, 4));
+      const endYear = endPart >= startPart ? year : year + 1;
+      applyRollingWindow(
+        'year',
+        `${year}-${startPart}`,
+        `${endYear}-${endPart}`,
+      );
+    }
+  };
+
+  const onChangeRollEvery = (every: RollEvery) => {
+    setSessionReport('rollEvery', every);
+    setRollEvery(every);
+    onReportChange({ type: 'modify' });
+    applyRollingWindow(
+      every,
+      customReportItems.startDate,
+      customReportItems.endDate,
+    );
+  };
+
+  const rollingPart = (date: string) =>
+    rollEvery === 'month' ? date.slice(8) : date.slice(5);
+
   const [menuOpen, setMenuOpen] = useState(false);
   const triggerRef = useRef(null);
 
@@ -136,6 +193,11 @@ export function ReportSidebar({
         latestTransaction,
         customReportItems.includeCurrentInterval,
         firstDayOfWeekIdx,
+        {
+          start: customReportItems.startDate,
+          end: customReportItems.endDate,
+          rollEvery,
+        },
       ),
     );
   };
@@ -681,7 +743,86 @@ export function ReportSidebar({
                 </Tooltip>
               )}
           </View>
-        ) : (
+        ) : null}
+        {!customReportItems.isDateStatic && isRollingWindow && (
+          <>
+            <View
+              style={{
+                flexDirection: 'row',
+                padding: 5,
+                alignItems: 'center',
+              }}
+            >
+              <Text style={{ width: 50, textAlign: 'right', marginRight: 5 }}>
+                <Trans>Type:</Trans>
+              </Text>
+              <Select<RollEvery>
+                value={rollEvery}
+                onChange={onChangeRollEvery}
+                options={[
+                  ['year', t('Year')],
+                  ['month', t('Month')],
+                ]}
+              />
+            </View>
+            <View
+              style={{
+                flexDirection: 'row',
+                padding: 5,
+                alignItems: 'center',
+              }}
+            >
+              <Text style={{ width: 50, textAlign: 'right', marginRight: 5 }}>
+                <Trans>From:</Trans>
+              </Text>
+              <DayMonthSelect
+                rollEvery={rollEvery}
+                value={rollingPart(customReportItems.startDate)}
+                onChange={value =>
+                  onChangeRollingWindow(
+                    value,
+                    rollingPart(customReportItems.endDate),
+                  )
+                }
+              />
+            </View>
+            <View
+              style={{
+                flexDirection: 'row',
+                padding: 5,
+                alignItems: 'center',
+              }}
+            >
+              <Text style={{ width: 50, textAlign: 'right', marginRight: 5 }}>
+                <Trans>To:</Trans>
+              </Text>
+              <DayMonthSelect
+                rollEvery={rollEvery}
+                value={rollingPart(customReportItems.endDate)}
+                onChange={value =>
+                  onChangeRollingWindow(
+                    rollingPart(customReportItems.startDate),
+                    value,
+                  )
+                }
+              />
+            </View>
+            <Text
+              style={{
+                ...styles.verySmallText,
+                color: theme.pageTextLight,
+                padding: 5,
+              }}
+            >
+              {rollEvery === 'month' ? (
+                <Trans>The window moves forward a month at a time.</Trans>
+              ) : (
+                <Trans>The window moves forward a year at a time.</Trans>
+              )}
+            </Text>
+          </>
+        )}
+        {customReportItems.isDateStatic && (
           <>
             <View
               style={{

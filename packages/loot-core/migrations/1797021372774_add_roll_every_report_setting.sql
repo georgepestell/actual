@@ -1,0 +1,5 @@
+BEGIN TRANSACTION;
+
+ALTER TABLE custom_reports ADD COLUMN roll_every TEXT DEFAULT 'year';
+
+COMMIT;

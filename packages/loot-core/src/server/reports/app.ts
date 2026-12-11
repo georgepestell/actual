@@ -29,6 +29,16 @@ export const reportModel = {
       throw new ValidationError('Budgeted reports cannot be split by tags.');
     }
 
+    if (
+      'rollEvery' in report &&
+      report.rollEvery !== undefined &&
+      !['year', 'month'].includes(report.rollEvery)
+    ) {
+      throw new ValidationError(
+        'Invalid report rollEvery: ' + report.rollEvery,
+      );
+    }
+
     const scope = report.tagScope;
     if (
       scope !== undefined &&
@@ -54,6 +64,7 @@ export const reportModel = {
       endDate: row.end_date,
       isDateStatic: row.date_static === 1,
       dateRange: row.date_range,
+      rollEvery: row.roll_every === 'month' ? 'month' : 'year',
       mode: row.mode,
       groupBy: row.group_by,
       tagScope,
@@ -82,6 +93,8 @@ export const reportModel = {
       end_date: report.endDate,
       date_static: report.isDateStatic ? 1 : 0,
       date_range: report.dateRange,
+      // Reports exported before this setting existed have no value
+      roll_every: report.rollEvery ?? 'year',
       mode: report.mode,
       group_by: report.groupBy,
       sort_by: report.sortBy ?? 'desc',

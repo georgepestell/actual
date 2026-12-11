@@ -25,6 +25,7 @@ const report: CustomReportEntity = {
   endDate: '2026-01-31',
   isDateStatic: true,
   dateRange: 'This month',
+  rollEvery: 'year',
   mode: 'total',
   groupBy: 'Tag',
   interval: 'Daily',

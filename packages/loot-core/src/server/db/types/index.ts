@@ -259,6 +259,7 @@ export type DbCustomReport = {
   end_date: string;
   date_static: number;
   date_range: string;
+  roll_every: string;
   mode: string;
   group_by: string;
   balance_type: string;

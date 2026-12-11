@@ -60,6 +60,7 @@ function makeReport(
     endDate: '2026-03-31',
     isDateStatic: false,
     dateRange: 'Last 3 months',
+    rollEvery: 'year',
     includeCurrentInterval: true,
     mode: 'total',
     groupBy: 'Group',

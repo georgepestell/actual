@@ -163,6 +163,7 @@ export const schema = {
     end_date: f('string', { default: '2023-09' }),
     date_static: f('integer', { default: 0 }),
     date_range: f('string'),
+    roll_every: f('string', { default: 'year' }),
     mode: f('string', { default: 'total' }),
     group_by: f('string', { default: 'Category' }),
     sort_by: f('string', { default: 'desc' }),

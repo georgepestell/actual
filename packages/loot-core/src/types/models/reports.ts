@@ -4,6 +4,9 @@ export type CustomReportTagScope =
   | { mode: 'all' }
   | { mode: 'selected'; tagIds: string[] };
 
+// How often a rolling window date range moves forward
+export type RollEvery = 'year' | 'month';
+
 export type CustomReportMetadata = Record<string, unknown>;
 
 type CustomReportStoredMetadata = CustomReportMetadata & {
@@ -17,6 +20,7 @@ export type CustomReportEntity = {
   endDate: string;
   isDateStatic: boolean;
   dateRange: string;
+  rollEvery: RollEvery;
   mode: string;
   groupBy: string;
   tagScope?: CustomReportTagScope;
@@ -151,6 +155,7 @@ export type CustomReportData = {
   end_date: string;
   date_static: number;
   date_range: string;
+  roll_every: RollEvery;
   mode: string;
   group_by: string;
   sort_by: sortByOpType;
