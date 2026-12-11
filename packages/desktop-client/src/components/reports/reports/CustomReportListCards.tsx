@@ -120,6 +120,7 @@ function CustomReportListCardsInner({
       latestTransaction,
       report.includeCurrentInterval,
       firstDayOfWeekIdx,
+      [report.startDate, report.endDate],
     );
     startDate = liveStart || report.startDate;
     endDate = liveEnd || report.endDate;
