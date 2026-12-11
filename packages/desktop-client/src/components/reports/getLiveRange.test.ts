@@ -188,4 +188,46 @@ describe('getLiveRange', () => {
       expect(start).toBe('2016-04-06');
     });
   });
+
+  describe('Rolling monthly window', () => {
+    it('wraps into the next month when the end day is before the start', () => {
+      // currentDay() = '2017-01-01', so the 25th - 24th window began in December
+      const [start, end] = getLiveRange(
+        'Rolling monthly window',
+        EARLIEST,
+        LATEST,
+        false,
+        '0',
+        ['2014-06-25', '2014-07-24'],
+      );
+      expect(start).toBe('2016-12-25');
+      expect(end).toBe('2017-01-24');
+    });
+
+    it('stays within the month when the end day is after the start', () => {
+      const [start, end] = getLiveRange(
+        'Rolling monthly window',
+        EARLIEST,
+        LATEST,
+        false,
+        '0',
+        ['2014-06-01', '2014-06-15'],
+      );
+      expect(start).toBe('2017-01-01');
+      expect(end).toBe('2017-01-15');
+    });
+
+    it('caps days at the 28th', () => {
+      const [start, end] = getLiveRange(
+        'Rolling monthly window',
+        EARLIEST,
+        LATEST,
+        false,
+        '0',
+        ['2014-05-31', '2014-06-30'],
+      );
+      expect(start).toBe('2016-12-28');
+      expect(end).toBe('2016-12-28');
+    });
+  });
 });

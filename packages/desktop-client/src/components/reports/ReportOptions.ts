@@ -87,6 +87,8 @@ export type dateRangeProps = {
   Monthly: boolean;
   Quarterly: boolean;
   Yearly: boolean;
+  // Not listed in the range dropdown; chosen through another control
+  hidden?: boolean;
 };
 
 const dateRangeOptions: dateRangeProps[] = [
@@ -254,6 +256,18 @@ const dateRangeOptions: dateRangeProps[] = [
     Monthly: true,
     Quarterly: true,
     Yearly: true,
+  },
+  {
+    description: t('Rolling monthly window'),
+    key: 'Rolling monthly window',
+    name: 'rollingMonthlyWindow',
+    type: 'Month',
+    Daily: false,
+    Weekly: true,
+    Monthly: true,
+    Quarterly: true,
+    Yearly: true,
+    hidden: true,
   },
 ];
 

@@ -5,13 +5,29 @@ import * as monthUtils from '@actual-app/core/shared/months';
 import { useLocale } from '#hooks/useLocale';
 
 type DayMonthSelectProps = {
-  // 'MM-dd'
+  // 'MM-dd' when rolling every year, 'dd' when rolling every month
   value: string;
+  rollEvery: 'year' | 'month';
   onChange: (value: string) => void;
 };
 
-export function DayMonthSelect({ value, onChange }: DayMonthSelectProps) {
+export function DayMonthSelect({
+  value,
+  rollEvery,
+  onChange,
+}: DayMonthSelectProps) {
   const locale = useLocale();
+
+  if (rollEvery === 'month') {
+    return (
+      <Select
+        value={value}
+        onChange={onChange}
+        options={toDayOptions(MONTHLY_DAYS)}
+      />
+    );
+  }
+
   const [month, day] = value.split('-');
 
   return (
@@ -19,7 +35,7 @@ export function DayMonthSelect({ value, onChange }: DayMonthSelectProps) {
       <Select
         value={day}
         onChange={newDay => onChange(`${month}-${newDay}`)}
-        options={getDaysInMonth(month).map(d => [d, String(Number(d))])}
+        options={toDayOptions(getDaysInMonth(month))}
       />
       <Select
         value={month}
@@ -37,10 +53,20 @@ export function DayMonthSelect({ value, onChange }: DayMonthSelectProps) {
   );
 }
 
-// Uses a non-leap year so the chosen day exists every year
-function getDaysInMonth(month: string) {
-  const lastDay = Number(monthUtils.lastDayOfMonth(`2017-${month}`).slice(8));
-  return Array.from({ length: lastDay }, (_, i) =>
+function toDayOptions(days: string[]): Array<[string, string]> {
+  return days.map(d => [d, String(Number(d))]);
+}
+
+function getDays(count: number) {
+  return Array.from({ length: count }, (_, i) =>
     String(i + 1).padStart(2, '0'),
   );
 }
+
+// Uses a non-leap year so the chosen day exists every year
+function getDaysInMonth(month: string) {
+  return getDays(Number(monthUtils.lastDayOfMonth(`2017-${month}`).slice(8)));
+}
+
+// Capped at 28 so the chosen day exists in every month
+const MONTHLY_DAYS = getDays(28);

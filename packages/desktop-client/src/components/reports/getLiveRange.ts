@@ -26,6 +26,12 @@ export function getLiveRange(
       }
       break;
     }
+    case 'rollingMonthlyWindow': {
+      if (rollingWindow) {
+        [dateStart, dateEnd] = rollMonthlyWindow(...rollingWindow);
+      }
+      break;
+    }
     case 'yearToDate': {
       [dateStart, dateEnd] = validateRange(
         earliestTransaction,
@@ -134,4 +140,28 @@ export function rollDateWindow(start: string, end: string): [string, string] {
   }
 
   return [shift(start, years), shift(end, years)];
+}
+
+// Uses only the day of month of each date. The window starts in the most
+// recent month where it has already started, and ends in the following month
+// when the end day comes before the start day, e.g. 25th - 24th viewed on
+// 1 Jan 2017 becomes 2016-12-25 - 2017-01-24. Days are capped at 28 so that
+// the window exists in every month.
+export function rollMonthlyWindow(
+  start: string,
+  end: string,
+): [string, string] {
+  const capDay = (date: string) =>
+    String(Math.min(Number(date.slice(8)), 28)).padStart(2, '0');
+  const startDay = capDay(start);
+  const endDay = capDay(end);
+
+  let startMonth = monthUtils.currentMonth();
+  if (`${startMonth}-${startDay}` > monthUtils.currentDay()) {
+    startMonth = monthUtils.subMonths(startMonth, 1);
+  }
+  const endMonth =
+    endDay >= startDay ? startMonth : monthUtils.addMonths(startMonth, 1);
+
+  return [`${startMonth}-${startDay}`, `${endMonth}-${endDay}`];
 }

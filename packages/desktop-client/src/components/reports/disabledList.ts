@@ -85,6 +85,11 @@ const currentIntervalOptions = [
     key: 'Rolling window',
     disableInclude: true,
   },
+  {
+    description: t('Rolling monthly window'),
+    key: 'Rolling monthly window',
+    disableInclude: true,
+  },
 ];
 
 type graphOptions = {

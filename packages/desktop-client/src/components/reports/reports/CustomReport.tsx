@@ -302,8 +302,9 @@ function CustomReportInner({
   const dateRangeLine =
     interval === 'Daily'
       ? 0
-      : ReportOptions.dateRange.filter(f => f[interval as keyof dateRangeProps])
-          .length - 4;
+      : ReportOptions.dateRange.filter(
+          f => f[interval as keyof dateRangeProps] && !f.hidden,
+        ).length - 4;
 
   const [intervals, setIntervals] = useState(
     monthUtils.rangeInclusive(startDate, endDate),
